@@ -1,10 +1,13 @@
 package com.example.mymechanics.configs;
 
 
+import com.example.mymechanics.security.KeycloakRoleConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
@@ -16,6 +19,8 @@ import java.util.Map;
 import jakarta.servlet.DispatcherType;
 
 @Configuration
+@EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
     @Bean
@@ -50,6 +55,16 @@ public class SecurityConfig {
                                 "/api/users"
                         ).hasRole("USER_ADMIN")
 
+                        .requestMatchers("/api/admin/**")
+                        .hasRole("ADMIN")
+
+                        .requestMatchers("/api/mechanics/**")
+                        .hasRole("MECHANIC")
+
+                        .requestMatchers("/api/customers/**")
+                        .hasRole("CUSTOMER")
+
+
                         // All remaining endpoints
                         .anyRequest().authenticated()
                 )
@@ -69,21 +84,9 @@ public class SecurityConfig {
         JwtAuthenticationConverter converter =
                 new JwtAuthenticationConverter();
 
-        converter.setJwtGrantedAuthoritiesConverter(jwt -> {
-
-            Map<String, Object> realmAccess =
-                    jwt.getClaimAsMap("realm_access");
-
-            if (realmAccess == null ||
-                    !(realmAccess.get("roles") instanceof List<?> roles)) {
-                return List.of();
-            }
-
-            return roles.stream()
-                    .filter(String.class::isInstance)
-                    .<GrantedAuthority>map(role -> new SimpleGrantedAuthority("ROLE_" + role))
-                    .toList();
-        });
+        converter.setJwtGrantedAuthoritiesConverter(
+                new KeycloakRoleConverter()
+        );
 
         return converter;
     }
