@@ -16,7 +16,24 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
-
+  dev-postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: mymechanics
+      POSTGRES_USER: madara_uchiha
+      POSTGRES_PASSWORD:
+    ports:
+      - "127.0.0.1:5431:5432"
+    volumes:
+      - mymechanics_data:/var/lib/postgresql/data
+    networks:
+      - keycloak-net
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1","-p","5432", "-U", "madara_uchiha", "-d", "mymechanics"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
     command: ["start-dev"]
@@ -36,6 +53,14 @@ services:
       - ./providers:/opt/keycloak/providers
     networks:
       - keycloak-net
+  mailpit:
+    image: axllent/mailpit
+    container_name: mymechanics-mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+    networks:
+      - keycloak-net
 
 networks:
   keycloak-net:
@@ -43,3 +68,4 @@ networks:
 
 volumes:
   postgres_data:
+  mymechanics_data:
